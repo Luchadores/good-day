@@ -93,6 +93,29 @@ body {
   line-height: var(--slot);
 }
 
+/* Portrait (phones): "Good" on top, the day underneath, and the days roll
+   sideways. The reel runs the full width of the screen; its sideways fade
+   is set from app.js so today's word is always fully lit. */
+.stacked .stage { padding: 0; }
+
+.stacked .line {
+  flex-direction: column;
+  gap: 0;
+}
+
+.stacked .reel {
+  width: 100vw;
+  height: var(--slot);
+  padding: 0;
+  margin: 0;
+}
+
+.stacked .track {
+  display: flex;
+  gap: 0.22em;
+  width: max-content;
+}
+
 /* Dots live behind the type. */
 .sparks {
   position: fixed;

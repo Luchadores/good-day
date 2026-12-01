@@ -49,33 +49,75 @@
     anchorKey = dateKey(d);
   }
 
-  function setOffset(slots) {
-    track.style.transform = `translateY(${(-slots * SLOT_EM).toFixed(4)}em)`;
-  }
-
-  // Size the type so "Good <today>" fills the width (or the height, whichever
-  // runs out first), and centre what you actually see. The reel is as wide as
-  // its longest word (Wednesday), so without the nudge shorter days sit left.
+  // Two layouts:
+  //  - wide screens: "Good" and the day side by side, the days rolling
+  //    vertically (yesterday above, tomorrow below)
+  //  - portrait screens (phones): "Good" on top, the day underneath, the days
+  //    rolling sideways (yesterday off to the left, tomorrow to the right)
   const line = document.getElementById("line");
   const goodEl = document.getElementById("good");
-  const FILL_W = 0.86;   // share of the viewport width the words take
-  const MAX_H = 3.9;     // the reel is ~3.4em tall; keep it inside the screen
+  const reelEl = document.getElementById("reel");
+  let stacked = false;
+  let centred = 2;        // which day is centred: track.children[centred + 1]
+  let maskStops = null;   // the sideways reel's fade, [px, alpha] pairs (for the water too)
 
+  function setOffset(n) {
+    centred = n;
+    if (!stacked) {
+      track.style.transform = `translateY(${(-n * SLOT_EM).toFixed(4)}em)`;
+      return;
+    }
+    const el = track.children[n + 1];
+    if (!el) return;
+    const x = reelEl.clientWidth / 2 - (el.offsetLeft - track.offsetLeft + el.offsetWidth / 2);
+    track.style.transform = `translateX(${x.toFixed(1)}px)`;
+  }
+
+  // The sideways reel fades out to both edges, staying fully lit across
+  // today's word, the way the vertical one does above and below.
+  function shapeMask(todayEl, size) {
+    const W = reelEl.clientWidth;
+    const L = (W - todayEl.offsetWidth) / 2;
+    const R = W - L;
+    const pad = size * 0.06;
+    maskStops = [[0, 0], [L * 0.45, 0.18], [L - pad, 1], [R + pad, 1], [R + (W - R) * 0.55, 0.18], [W, 0]];
+    const css = `linear-gradient(to right, ${maskStops.map(([p, a]) => `rgba(0,0,0,${a}) ${p.toFixed(1)}px`).join(", ")})`;
+    reelEl.style.webkitMaskImage = css;
+    reelEl.style.maskImage = css;
+  }
+
+  // Size the type to fill the screen (width or height, whichever runs out
+  // first) and centre what you actually see.
   function layout() {
     const todayEl = track.children[3];
     if (!todayEl) return;
-    const cs = getComputedStyle(line);
-    const size = parseFloat(cs.fontSize);
-    const gap = parseFloat(cs.columnGap) || 0;
-    const visibleEm = (goodEl.offsetWidth + gap + todayEl.offsetWidth) / size;
-    const pad = Math.min(48, innerWidth * 0.05);
-    const target = Math.min((innerWidth - pad * 2) * FILL_W / visibleEm, innerHeight / MAX_H);
-    root.style.setProperty("--size", `${target.toFixed(1)}px`);
+    stacked = innerHeight > innerWidth * 1.15;
+    document.body.classList.toggle("stacked", stacked);
+    const size = parseFloat(getComputedStyle(line).fontSize);
 
-    // Re-measure at the new size, then take the unused reel width out of the
-    // layout so the centring only counts the words you can see.
-    const spare = track.offsetWidth - todayEl.offsetWidth;
-    line.style.marginRight = `${(-spare).toFixed(1)}px`;
+    if (stacked) {
+      // the wider of "Good" and today's word takes most of the width, leaving
+      // room for yesterday and tomorrow to peek in faintly at the edges
+      const wordEm = Math.max(goodEl.offsetWidth, todayEl.offsetWidth) / size;
+      const target = Math.min(innerWidth * 0.66 / wordEm, innerHeight / 4.2);
+      root.style.setProperty("--size", `${target.toFixed(1)}px`);
+      line.style.marginRight = "";
+      shapeMask(todayEl, target);
+    } else {
+      const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
+      const visibleEm = (goodEl.offsetWidth + gap + todayEl.offsetWidth) / size;
+      const pad = Math.min(48, innerWidth * 0.05);
+      const target = Math.min((innerWidth - pad * 2) * 0.86 / visibleEm, innerHeight / 3.9);
+      root.style.setProperty("--size", `${target.toFixed(1)}px`);
+      // The reel is as wide as its longest word (Wednesday): take the unused
+      // width out of the layout so shorter days don't sit off to the left.
+      const spare = track.offsetWidth - todayEl.offsetWidth;
+      line.style.marginRight = `${(-spare).toFixed(1)}px`;
+      maskStops = null;
+      reelEl.style.webkitMaskImage = "";
+      reelEl.style.maskImage = "";
+    }
+    setOffset(centred);
   }
 
   function tick() {
@@ -621,7 +663,6 @@
 
   const sparks = document.getElementById("sparks");
   const label = document.getElementById("label");
-  const reelEl = document.getElementById("reel");
   let glow = 0;
   let glowTimer = null;
 
@@ -846,9 +887,17 @@
         r.fillText(el.textContent, b.left, b.top + baseline);
       }
       const box = reelEl.getBoundingClientRect();
-      const fade = r.createLinearGradient(0, box.top, 0, box.bottom);
-      [[0, 0], [0.22, 0.18], [0.4, 1], [0.6, 1], [0.78, 0.18], [1, 0]].forEach(([o, a]) =>
-        fade.addColorStop(o, `rgba(0,0,0,${a})`));
+      let fade;
+      if (maskStops) {
+        // phone layout: the reel fades sideways
+        fade = r.createLinearGradient(box.left, 0, box.right, 0);
+        maskStops.forEach(([p, a]) =>
+          fade.addColorStop(Math.max(0, Math.min(1, p / box.width)), `rgba(0,0,0,${a})`));
+      } else {
+        fade = r.createLinearGradient(0, box.top, 0, box.bottom);
+        [[0, 0], [0.22, 0.18], [0.4, 1], [0.6, 1], [0.78, 0.18], [1, 0]].forEach(([o, a]) =>
+          fade.addColorStop(o, `rgba(0,0,0,${a})`));
+      }
       r.globalCompositeOperation = "destination-in";
       r.fillStyle = fade;
       r.fillRect(box.left, box.top, box.width, box.height);
