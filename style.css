@@ -1,0 +1,211 @@
+:root {
+  --bg: #0b0b0c;
+  --ink: #ecebe6;
+  --ink-dim: rgba(236, 235, 230, 0.42);
+  --glow: 0;
+  --size: clamp(44px, 11.5vw, 220px);
+  --slot: 1.12em;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+body {
+  font-family: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 100;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 0 4vw;
+}
+
+.line {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.24em;
+  font-size: var(--size);
+  font-weight: 100;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  white-space: nowrap;
+  /* the whole line breathes a little when you play; the glow is tinted by the
+     day's patch, so each day glows a slightly different colour */
+  text-shadow: 0 0 calc(var(--glow) * 0.35em) hsla(var(--hue, 40), 45%, 80%, calc(var(--glow) * 0.5));
+  transition: text-shadow 0.6s ease-out;
+}
+
+/* after the midnight roll, the size eases to fit the new day's word */
+.line.settling {
+  transition: text-shadow 0.6s ease-out, font-size 2.4s ease, margin-right 2.4s ease;
+}
+
+.good {
+  display: block;
+  height: var(--slot);
+  line-height: var(--slot);
+}
+
+/* A window three slots tall: yesterday above, today centred, tomorrow below. */
+.reel {
+  position: relative;
+  display: block;
+  height: calc(var(--slot) * 3);
+  overflow: hidden;
+  /* room on the sides so the glow isn't clipped into a box */
+  padding: 0 0.5em;
+  margin: 0 -0.5em;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.18) 22%, #000 40%, #000 60%, rgba(0,0,0,0.18) 78%, transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.18) 22%, #000 40%, #000 60%, rgba(0,0,0,0.18) 78%, transparent 100%);
+}
+
+.track {
+  display: block;
+  will-change: transform;
+}
+
+.track.rolling {
+  transition: transform 6s cubic-bezier(0.65, 0, 0.25, 1);
+}
+
+.track .day {
+  display: block;
+  width: max-content;
+  height: var(--slot);
+  line-height: var(--slot);
+}
+
+/* Dots live behind the type. */
+.sparks {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dot {
+  position: absolute;
+  width: var(--d, 8px);
+  height: var(--d, 8px);
+  border-radius: 50%;
+  background: hsl(var(--hue, 40), 30%, 90%);
+  filter: blur(var(--blur, 0px));
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.4);
+  animation: dot var(--life, 1.6s) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes dot {
+  0%   { opacity: var(--alpha, 0.8); transform: translate(-50%, -50%) scale(0.4); }
+  8%   { opacity: var(--alpha, 0.8); transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); }
+}
+
+/* the echo: a thin ring that opens out from where the dot was */
+.dot.ring {
+  background: none;
+  border: 1px solid hsl(var(--hue, 40), 30%, 90%);
+  animation-name: ring;
+  animation-timing-function: ease-out;
+}
+
+@keyframes ring {
+  0%   { opacity: var(--alpha, 0.3); transform: translate(-50%, -50%) scale(0.2); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); }
+}
+
+/* The wave. Drawn over the words while it passes; the dots stay on top. */
+.water {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.water.on { opacity: 1; }
+
+.underwater .sparks { z-index: 3; }
+
+/* Top left, mirroring the label: a hairline that fills up to a small | */
+.meter {
+  position: fixed;
+  top: max(20px, env(safe-area-inset-top));
+  left: max(24px, env(safe-area-inset-left));
+  z-index: 4;
+  height: 15px;              /* the label's line height, so they sit level */
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.meter-track {
+  position: relative;
+  width: 48px;
+  height: 1px;
+  background: rgba(236, 235, 230, 0.1);
+  overflow: hidden;
+}
+
+.meter-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--ink-dim);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.meter-end {
+  width: 1px;
+  height: 7px;
+  background: var(--ink-dim);
+}
+
+.label {
+  position: fixed;
+  top: max(20px, env(safe-area-inset-top));
+  right: max(24px, env(safe-area-inset-right));
+  z-index: 4;
+  margin: 0;
+  font-weight: 300;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track.rolling { transition-duration: 0.01s; }
+  .dot { animation-duration: 0.01s; }
+}

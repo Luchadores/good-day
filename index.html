@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Good</title>
+  <meta name="theme-color" content="#0b0b0c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@100;200;300&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="stage" id="stage">
+    <h1 class="line" id="line" aria-live="polite">
+      <span class="good" id="good">Good</span>
+      <span class="reel" id="reel" aria-hidden="true">
+        <span class="track" id="track"></span>
+      </span>
+      <span class="sr-only" id="sr-day"></span>
+    </h1>
+  </main>
+
+  <div class="sparks" id="sparks" aria-hidden="true"></div>
+
+  <!-- the wave: only shown while it washes over the screen -->
+  <canvas class="water" id="water" aria-hidden="true"></canvas>
+
+  <!-- fills as you keep playing; at the end mark, the celebration -->
+  <div class="meter" aria-hidden="true">
+    <span class="meter-track"><span class="meter-fill" id="meter-fill"></span></span>
+    <span class="meter-end"></span>
+  </div>
+
+  <p class="label" id="label">type to play</p>
+
+  <script src="app.js"></script>
+</body>
+</html>
